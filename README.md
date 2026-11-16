@@ -5,13 +5,22 @@
 AM/ME/CE 295 research project (Caltech, Fall 2026) · Dohyun ([@DHLeexpress](https://github.com/DHLeexpress)) · Jihoon ([@jhahn2](https://github.com/jhahn2))
 
 <p align="center">
+  <img src="docs/media/baseline_diagram.gif" width="96%" alt="Animated control diagram: wrist camera and robot state feed three blocks, perceive, mechanics (with an empty black sensor-module box) and control; on the right the real UR10e's wrist view lifts a green ring binder from the side and loses it, while below the MuJoCo 4 twin runs the same lift with the skin in the loop and keeps it.">
+</p>
+<p align="center">
+  <b>Top, latest (<a href="#lab-report-3-2026-11-15-a-sensorless-baseline-on-the-real-ur10e-and-its-mujoco-4-twin">Lab Report 3</a>, 2026-11-15):</b>
+  the stack that ran on the real UR10e (perceive &rarr; mechanics &rarr; control), with measured latencies. Right: the
+  real UR10e lifting a 1.3 kg ring binder from the side (it turns in the grip and is lost), and below it the same lift
+  in the MuJoCo 4 twin with the skin in the loop (held). Full video: <a href="docs/media/baseline_diagram.mp4">MP4, 48 s</a>.
+</p>
+<p align="center">
   <img src="docs/media/librarian_demo.gif" width="64%" alt="Simulated UR10e with a Robotiq 2F-140 and PDMS-skin blade fingers slides the blades beside a book, pulls it sideways out of a packed shelf, carries it and shelves it in a second bookcase.">
 </p>
 <p align="center">
   <img src="docs/media/flex_contact_closeup.gif" width="92%" alt="Close-up of the 1.5 mm PDMS skin modelled as a MuJoCo finite-element flex: a sphere, a box edge and a cube press and slide on it; right, the free surface with the displacement exaggerated 40 times.">
 </p>
 <p align="center">
-  <b>Top:</b> the librarian task in MuJoCo (2.5&times; speed): insert beside the book, squeeze with the tactile controller, pull, carry, shelve.
+  <b>Middle:</b> the librarian task in MuJoCo (2.5&times; speed): insert beside the book, squeeze with the tactile controller, pull, carry, shelve.
   <b>Bottom:</b> the PDMS skin (FEM flex) under a sphere, a box edge and a cube, true-scale render and surface &times;40.<br>
   Full videos: <a href="docs/media/librarian_demo.mp4">librarian demo with the 3D skin panel (MP4, 37 s)</a> ·
   <a href="docs/media/flex_contact_closeup.mp4">skin close-up, 8 objects (MP4, 42 s)</a>
@@ -20,14 +29,7 @@ AM/ME/CE 295 research project (Caltech, Fall 2026) · Dohyun ([@DHLeexpress](htt
 > **Status: Lab Report 3 (2026-11-15): the sensorless baseline on the real UR10e and its MuJoCo 4 twin (below).** Latest report: [Lab Report 3 (PDF, 5 pages)](reports/LR3/LR3.pdf) · [한국어판](reports/LR3/LR3_ko.pdf) · [Lab Report 2 (PDF)](reports/LR2_week2_v0/LR2_week2_v0.pdf) · [Lab Report 1](reports/LR1_week02.md) · running log: [LOG.md](LOG.md) · [draft proposal](docs/proposal_draft.md) · [related work](docs/related_work.md)
 
 ## Lab Report 3 (2026-11-15): a sensorless baseline on the real UR10e, and its MuJoCo 4 twin
-<p align="center">
-  <img src="docs/media/baseline_diagram.gif" width="96%" alt="Animated control diagram: wrist camera and robot state feed three blocks, perceive, mechanics (with an empty black sensor-module box) and control; on the right the real UR10e's wrist view lifts a green ring binder from the side and loses it, while below the MuJoCo 4 twin runs the same lift with the skin in the loop and keeps it.">
-</p>
-<p align="center">
-  The stack that ran on the robot (perceive &rarr; mechanics &rarr; control), with measured latencies. Right: the real
-  UR10e lifting a 1.3 kg ring binder from the side (it turns in the grip and is lost), and below it the same lift in
-  the MuJoCo 4 twin with the skin in the loop (held). Full video: <a href="docs/media/baseline_diagram.mp4">MP4, 48 s</a>.
-</p>
+The animated diagram at the top of this page is the stack behind this report.
 
 - **Real robot, no skin** (printed blade v1 fingers): seven side lifts of two ring binders and a cereal box, at the
   gripper's maximum 125 N (50 N for the box). Every grasp closed on the object and lifted it level; every book then
