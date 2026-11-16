@@ -1,0 +1,46 @@
+# mujoco 3.17.0 | python 3.12.11
+
+## 3D flex Lame constants (one tetrahedron): true inputs, then the repo's 3.17 workaround
+mujoco 3.17.0, entered young=1e+06 poisson=0.45: x-force ratio 1.8182 (confined, lambda+2mu), y-force ratio 2.0000 (lambda only); doubled lambda would give 1.8182 / 2.0000
+mujoco 3.17.0, entered young=971787 poisson=0.409091: x-force ratio 1.0000 (confined, lambda+2mu), y-force ratio 1.0000 (lambda only); doubled lambda would give 1.8182 / 2.0000
+
+## Island solver: the study's robot repros (../robot/repro), first BADQACC within 0.1 s
+minimal_repro:
+mujoco 3.17.0 islands on : nv 28, first BADQACC at step 3
+mujoco 3.17.0 islands off: nv 28, first BADQACC at step None
+min_m_floor:
+mujoco 3.17.0 islands on : nv 991, first BADQACC at step 4
+mujoco 3.17.0 islands off: nv 991, first BADQACC at step None
+min_m_limit:
+mujoco 3.17.0 islands on : nv 991, first BADQACC at step 186
+mujoco 3.17.0 islands off: nv 991, first BADQACC at step None
+min_m_eq_g3x3x2:
+mujoco 3.17.0 islands on : nv 28, first BADQACC at step 3
+mujoco 3.17.0 islands off: nv 28, first BADQACC at step None
+mujoco 3.17.0 minimal_repro.xml  BADQACC islands on/off 1/0  max|q_on - q_off| at 0.1 s 1.8e-02, at 0.5 s 1.8e-02
+mujoco 3.17.0 min_m_floor.xml    BADQACC islands on/off 1/0  max|q_on - q_off| at 0.1 s 3.4e-05, at 0.5 s 3.5e-05
+mujoco 3.17.0 min_m_limit.xml    BADQACC islands on/off 1/0  max|q_on - q_off| at 0.1 s 1.9e-02, at 0.5 s 1.4e-02
+
+## Force sensor under a load carried by flex contacts
+mujoco 3.17.0 pad rigid: contacts 4 (0 flex), box resting -0.000 mm above the pad top; force sensor |F| 1.968 N (box weight 1.961 N); cfrc_ext on box +1.962 N
+mujoco 3.17.0 pad flex : contacts 33 (33 flex), box resting -0.001 mm above the pad top; force sensor |F| 0.003 N (box weight 1.961 N); cfrc_ext on box +0.000 N
+
+## Interpolated flexes: elastic force leaking into the parent joint (Q_base, expected 0)
+  full_corr_nt1_nz3_nu0.45   Q_base -5.274e-16 N (max point force 2.48 N)
+  trilinear_nt1_cz2_nu0.45   Q_base +2.534 N (max point force 1.01 N)
+  quadratic_nt1_cz1_nu0.45   Q_base +0.6015 N (max point force 1.23 N)
+
+## 2D flex (shell) membrane and bending
+mujoco 3.17.0 (ratio 1 = plate theory)
+  nu 0.3: membrane uniaxial strain 0.4375, shear 0.2500
+  nu 0.3: bending sin x sin, 21x21 grid, centre vertex force 1.0425
+  nu 0.3: bending sin x sin, 41x41 grid, centre vertex force 1.0481
+  nu 0.45: membrane uniaxial strain 1.3750, shear 0.2500
+  nu 0.45: bending sin x sin, 21x21 grid, centre vertex force 0.8191
+  nu 0.45: bending sin x sin, 41x41 grid, centre vertex force 0.8235
+mujoco 3.17.0: bending energy / Kirchhoff energy
+  nu   mesh                 cyl-x     cyl-y cyl-(x+y) cyl-(x-y)    sphere    saddle     twist
+  0.3  grid 41x41           0.512     0.512     1.549     0.525     0.394     0.731     2.231
+  0.45 grid 21x21           0.392     0.392     1.196     0.412     0.270     0.712     2.212
+  0.45 grid 41x41           0.402     0.402     1.217     0.412     0.277     0.731     2.231
+  0.45 union-jack 41x41     0.402     0.402     0.614     0.614     0.277     0.731     1.500

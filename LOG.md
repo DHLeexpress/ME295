@@ -2,6 +2,20 @@
 
 Newest first. One entry per working session: **what we did → result → next**. Bottlenecks are tagged **[block]**.
 
+## 2026-11-10 (Tue) · Dohyun
+- **MuJoCo 4.0.0 (released Nov 6) vs 3.17 for the flex skin.** Re-ran the flex study's tests and the robot torsion
+  test under both versions (`docs/report_flex/MUJOCO4.md`, scripts and outputs in `docs/report_flex/study/mujoco4/`).
+  - Fixed in 4.0: doubled Lamé λ (patch test 1.82× → 1.00×), the island-solver divergence, the 2D shell stretching
+    constants. 2D bending is rescaled but still anisotropic: right for a cylinder along a grid axis or one diagonal,
+    0.67–5.4× plate theory for other shapes.
+  - Not fixed: force/torque sensors skip flex contacts (0.003 N vs 1.968 N on a rigid pad); trilinear/quadratic
+    flexes leak force into the parent joint. Torsional grip on the 6×8×2 flex: 0.58 → 0.48 N·m (cells 1.11 → 1.14).
+  - The default cell model is unchanged. With `--pdms-model flex` on 4.0, drop the λ remap (it now makes the layer
+    41 % too soft in confined compression) and use Newton with `jacobian="dense"`: CG at 1000 iterations creeps,
+    and the sparse Newton in 4.0.0 has a factorization bug (issue 3767).
+- **Next:** keep the demo on the cells. Gate `flex_lame_inputs` and the flex solver option on the MuJoCo version
+  before the flex is used on 4.0.
+
 ## 2026-11-09 (Mon, night) · Dohyun
 - **ZED SDK access.** Joined the `zed` / `video` groups; installed `pyzed` 5.4 into the venv. OpenCV is pinned
   < 5, because 5.0's Python API lost `calibrateHandEye`.
@@ -74,6 +88,23 @@ Newest first. One entry per working session: **what we did → result → next**
   fixed 67 N grip. `baseline/RESULTS.md`.
 - **Next:** same backbone + same episodes (skin maps and F/T already in the dataset) with touch: first the skin setting
   the grip force on the heavy / low-friction suite.
+
+## 2026-10-31 (Sat) · Dohyun
+*(Oct 28–31; logged on Nov 10.)*
+- **PDMS skin as a deformable body** (Oct 28): the blade skin in the sim became 5×7 elastic cells.
+- **Flex study** (Oct 31; `docs/report_flex/`: `SUMMARY.md`, `flex_study.pdf`). Added a 3D finite-element flex as an
+  alternative skin (`make_blade_assets.py --pdms-model flex`) and validated it against exact solutions.
+  - Ground truth: an integral-transform solution of the bonded layer and an independent quadratic FEM, agreeing to
+    0.12 %. Whole-face platen 8.566 N/µm, one-taxel punch 0.2166 N/µm at ν 0.45.
+  - Two MuJoCo 3.17 bugs:
+    - the flex uses a doubled Lamé λ (1.82× too stiff when confined). Workaround: remapped E, ν in
+      `flex_lame_inputs`.
+    - the island solver leaves out the flex stiffness, so the robot diverges. Workaround: `island="disable"`, CG
+      at 1000 iterations.
+  - Contact compliance tied to the vertex mass is the largest error. Finer meshes make it worse.
+- **[block]** The full librarian task fails on the flex: the book turns 31° in the grasp. Torsional grip is 0.58 N·m
+  on the 6×8×2 flex vs 1.11 on the cells, and finer pads do not help (11×15×2: 0.49, 11×15×3: 0.31). The wrist
+  F/T ignores flex contacts. **Next:** the demo stays on the cells; the flex is for fixed-rig sensor studies.
 
 ## 2026-10-17 (Sat) · Dohyun
 - **Repo.** Created the public repo [DHLeexpress/ME295](https://github.com/DHLeexpress/ME295) and pointed the local repo at it (`origin`). Next: add Jihoon (@jhahn2) as a collaborator.
