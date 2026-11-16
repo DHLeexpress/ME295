@@ -2,6 +2,7 @@
 
 - `flex_study.tex` / `flex_study.pdf`: the compact report (5 pages). Build with `pdflatex flex_study.tex` (twice).
 - `SUMMARY.md`: one page, plain language.
+- `MUJOCO4.md`: re-check under MuJoCo 4.0.0 (what is fixed, what is not, what to change when using 4.0).
 - `make_figs.py` -> `fig/*.pdf`: the report's figures, re-plotted from `study/`.
 - `../media/flex_contact_closeup.mp4`: close-up video of the layer under eight objects (1920x1080, 41.7 s).
 - `study/`: a curated copy of the study's task directories (scripts, notes, compact results; raw runs, logs, frames
@@ -19,7 +20,8 @@
 | `robot/` | the robot divergence: island-metric bug, minimal repro (`repro/`), engine patch (`fix/`), contact settings |
 | `video/` | the close-up video's simulation and rendering scripts |
 | `torsion/` | torsional grip of a grasped box: cells vs the flex at 6x8x2, 11x15x2 and 11x15x3 vertices (`torsion.py`, `out_*.json`) |
+| `mujoco4/` | the same checks and torsion runs under MuJoCo 3.17.0 and 4.0.0 (`README.md`, `run_quick.sh`, `run_torsion.sh`, `out/`) |
 
 The scripts were written for the scratch layout in which they ran (`flexstudy/<task>/`, mirrored here as
 `study/<task>/`); a few still refer to `<scratch>` paths outside the study and need adjusting before a re-run.
-MuJoCo 3.17.0; timings were measured on a shared machine and are indicative only.
+MuJoCo 3.17.0 (re-checked under 4.0.0 in `mujoco4/`); timings were measured on a shared machine and are indicative only.

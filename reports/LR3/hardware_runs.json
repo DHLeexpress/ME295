@@ -1,0 +1,278 @@
+[
+ {
+  "run": "20261115",
+  "object": "green",
+  "pinch": "top (257 mm), at the spine face",
+  "grip_N": 125.0,
+  "h_mm": 257,
+  "closed": {
+   "pos": 169,
+   "obj": 2
+  },
+  "dropped": false,
+  "held_load_end_N": 2.089416616780907,
+  "peak_load_N": 2.655371255759764,
+  "peak_load_kg": 1.37,
+  "peak_at_lift_mm": 118,
+  "load_halved_at_s": 4.7,
+  "load_halved_at_lift_mm": 135,
+  "end_load_kg": 0.2,
+  "filter": "25-sample moving average (0.2 s at 125 Hz)",
+  "peak_load_raw_kg": 1.49,
+  "fell_s": 4.68,
+  "fell_at_lift_mm": 135,
+  "mean_load_0p5_3s_kg": 1.266
+ },
+ {
+  "run": "20261115_lift2",
+  "object": "green",
+  "pinch": "top (257 mm), centred by close looks",
+  "grip_N": 125.0,
+  "h_mm": 257,
+  "closed": {
+   "pos": 160,
+   "obj": 2
+  },
+  "dropped": true,
+  "held_load_end_N": 2.9308230592419084,
+  "peak_load_N": 15.859724863291182,
+  "peak_load_kg": 1.51,
+  "peak_at_lift_mm": 131,
+  "load_halved_at_s": 3.1,
+  "load_halved_at_lift_mm": 144,
+  "end_load_kg": 0.29,
+  "refine1": {
+   "dx": -3.8,
+   "dz": 175.7,
+   "spine_width": 90.0,
+   "spine_front": 432.6,
+   "jaw_mid": -1.2
+  },
+  "refine2": {
+   "dx": -1.1,
+   "dz": 87.8,
+   "spine_width": 85.0,
+   "spine_front": 344.7,
+   "jaw_mid": -1.4
+  },
+  "filter": "25-sample moving average (0.2 s at 125 Hz)",
+  "peak_load_raw_kg": 1.62,
+  "fell_s": 3.14,
+  "fell_at_lift_mm": 144
+ },
+ {
+  "run": "20261115_mid",
+  "object": "green",
+  "pinch": "mid (144 mm), at the spine face",
+  "grip_N": 125.0,
+  "h_mm": 144,
+  "closed": {
+   "pos": 161,
+   "obj": 2
+  },
+  "dropped": true,
+  "held_load_end_N": -1.8848411148094106,
+  "peak_load_N": 11.180435634071866,
+  "peak_load_kg": 1.04,
+  "peak_at_lift_mm": 4,
+  "load_halved_at_s": 4.0,
+  "load_halved_at_lift_mm": 182,
+  "end_load_kg": -0.19,
+  "refine1": {
+   "dx": -11.9,
+   "dz": 168.1,
+   "spine_width": 85.0,
+   "spine_front": 425.0,
+   "jaw_mid": -0.6
+  },
+  "refine2": {
+   "dx": 3.0,
+   "dz": 84.2,
+   "spine_width": 85.0,
+   "spine_front": 341.2,
+   "jaw_mid": -0.5
+  },
+  "filter": "25-sample moving average (0.2 s at 125 Hz)",
+  "peak_load_raw_kg": 1.25,
+  "fell_s": 3.98,
+  "fell_at_lift_mm": 182
+ },
+ {
+  "run": "20261115_mid_deep",
+  "object": "green",
+  "pinch": "mid (144 mm), 25 mm past the spine face",
+  "grip_N": 125.0,
+  "h_mm": 144,
+  "closed": {
+   "pos": 152,
+   "obj": 2
+  },
+  "dropped": false,
+  "held_load_end_N": 4.9416525785685845,
+  "peak_load_N": 13.193256669524912,
+  "peak_load_kg": 1.23,
+  "peak_at_lift_mm": 5,
+  "load_halved_at_s": 4.1,
+  "load_halved_at_lift_mm": 185,
+  "end_load_kg": 0.5,
+  "refine1": {
+   "dx": -9.2,
+   "dz": 160.7,
+   "spine_width": 90.0,
+   "spine_front": 390.6,
+   "jaw_mid": -0.8
+  },
+  "refine2": {
+   "dx": 0.9,
+   "dz": 80.8,
+   "spine_width": 90.0,
+   "spine_front": 310.7,
+   "jaw_mid": -0.9
+  },
+  "filter": "25-sample moving average (0.2 s at 125 Hz)",
+  "peak_load_raw_kg": 1.34,
+  "fell_s": 4.08,
+  "fell_at_lift_mm": 185
+ },
+ {
+  "run": "20261115_blue",
+  "object": "navy",
+  "pinch": "200 mm, 35 mm deep",
+  "grip_N": 125.0,
+  "h_mm": 200,
+  "closed": {
+   "pos": 168,
+   "obj": 2
+  },
+  "dropped": true,
+  "held_load_end_N": -1.4827610801221232,
+  "peak_load_N": 7.760102683271297,
+  "peak_load_kg": 0.71,
+  "peak_at_lift_mm": 6,
+  "load_halved_at_s": 2.4,
+  "load_halved_at_lift_mm": 107,
+  "end_load_kg": -0.16,
+  "refine1": {
+   "dx": -1.4,
+   "dz": 149.0,
+   "spine_width": 75.0,
+   "spine_front": 369.4,
+   "jaw_mid": -1.1
+  },
+  "refine2": {
+   "dx": -1.8,
+   "dz": 75.5,
+   "spine_width": 75.0,
+   "spine_front": 296.0,
+   "jaw_mid": -0.7
+  },
+  "filter": "25-sample moving average (0.2 s at 125 Hz)",
+  "peak_load_raw_kg": 0.87,
+  "fell_s": 2.42,
+  "fell_at_lift_mm": 108
+ },
+ {
+  "run": "20261115_blue_low",
+  "object": "navy",
+  "pinch": "165 mm, 35 mm deep",
+  "grip_N": 125.0,
+  "h_mm": 165,
+  "closed": {
+   "pos": 168,
+   "obj": 2
+  },
+  "dropped": false,
+  "held_load_end_N": 2.8806498818839046,
+  "peak_load_N": 7.449436407764462,
+  "peak_load_kg": 0.7,
+  "peak_at_lift_mm": 3,
+  "load_halved_at_s": 2.5,
+  "load_halved_at_lift_mm": 110,
+  "end_load_kg": 0.29,
+  "refine1": {
+   "dx": -1.6,
+   "dz": 156.3,
+   "spine_width": 75.0,
+   "spine_front": 376.8,
+   "jaw_mid": -0.9
+  },
+  "refine2": {
+   "dx": -1.7,
+   "dz": 79.4,
+   "spine_width": 75.0,
+   "spine_front": 299.8,
+   "jaw_mid": -0.8
+  },
+  "filter": "25-sample moving average (0.2 s at 125 Hz)",
+  "peak_load_raw_kg": 0.8,
+  "fell_s": 2.49,
+  "fell_at_lift_mm": 111
+ },
+ {
+  "run": "20261115_cheese2",
+  "object": "cereal box",
+  "pinch": "150 mm, at the front face",
+  "grip_N": 50.0,
+  "h_mm": 150,
+  "closed": {
+   "pos": 169,
+   "obj": 2
+  },
+  "dropped": true,
+  "held_load_end_N": -0.9388131433781259,
+  "peak_load_N": 4.566685024680581,
+  "peak_load_kg": 0.42,
+  "peak_at_lift_mm": 6,
+  "load_halved_at_s": 1.6,
+  "load_halved_at_lift_mm": 69,
+  "end_load_kg": -0.1,
+  "refine1": {
+   "dx": -11.8,
+   "dz": 154.5,
+   "spine_width": 75.0,
+   "spine_front": 410.0,
+   "jaw_mid": -0.7
+  },
+  "refine2": {
+   "dx": 6.6,
+   "dz": 83.1,
+   "spine_width": 75.0,
+   "spine_front": 334.3,
+   "jaw_mid": -9.1
+  },
+  "filter": "25-sample moving average (0.2 s at 125 Hz)",
+  "peak_load_raw_kg": 0.59,
+  "fell_s": 2.65,
+  "fell_at_lift_mm": 119
+ },
+ {
+  "run": "20261115_pull4",
+  "object": "green",
+  "pinch": "low (141 mm): pull along the table, no lift",
+  "grip_N": 125.0,
+  "h_mm": 141,
+  "closed": {
+   "pos": 160,
+   "obj": 2
+  },
+  "dropped": null,
+  "held_load_end_N": null,
+  "peak_load_N": null,
+  "refine1": {
+   "dx": -8.7,
+   "dz": 160.7,
+   "spine_width": 90.0,
+   "spine_front": 417.6,
+   "jaw_mid": -1.3
+  },
+  "refine2": {
+   "dx": 0.7,
+   "dz": 78.8,
+   "spine_width": 90.0,
+   "spine_front": 335.7,
+   "jaw_mid": -0.7
+  },
+  "pull": "arrived",
+  "pull_force_N": 35.98163153358343
+ }
+]

@@ -5,6 +5,11 @@ The full report is [flex_study.pdf](flex_study.pdf) (5 pages). The close-up cont
 [study/](study/) or from the MuJoCo 3.17.0 source. Errors are against exact solutions or a converged FEM, not against
 the Winkler cell model.
 
+> **MuJoCo 4.0 (re-checked Nov 10, [MUJOCO4.md](MUJOCO4.md)).** 4.0.0 fixes the doubled λ (item 1), the island bug
+> (item 6) and the 2D shell constants. Under 4.0, enter the true E and ν, and use Newton (dense Jacobian until 4.0.1)
+> instead of CG with islands off. Item 6b still holds: torsional grip on the 6×8×2 flex is 0.48 N m vs 1.14 on the
+> cells, and force/torque sensors still skip flex contacts. The interpolated-flex force leak (item 8) is unchanged.
+
 1. **A MuJoCo bug makes the layer too stiff in compression.** The tetrahedral flex (`dof="full"`) uses twice the
    correct Lamé λ. A confined layer comes out 1.82× too stiff at ν = 0.45; shear is exact. Fix: enter
    `young="971787" poisson="0.409091"` for E = 1 MPa, ν = 0.45 (993552 / 0.480392 for ν = 0.49). The generator

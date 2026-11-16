@@ -1,0 +1,295 @@
+% Lab Report 3 -- AM/ME/CE 295, Shear-Aware Agentic Grasping.
+% Structure follows the course template used for LR2 (sections A-E + AI usage disclosure).
+% Build: tectonic LR3.tex  (or pdflatex twice). Figures: python reports/LR3/make_figures.py
+% Every number comes from a file in the repository: reports/LR3/hardware_runs.json (the real lifts, extracted from
+% results/book_baseline/<run>/), results/book_baseline/sim_v2/results.json (the twin), experiments/book_baseline/
+% latency.json, experiments/book_baseline/reward_map.py (the free-body model), LOG.md.
+\documentclass[10pt]{article}
+\usepackage[letterpaper,margin=0.72in,top=0.6in,bottom=0.65in]{geometry}
+\usepackage{mathptmx}
+\usepackage[T1]{fontenc}
+\usepackage{microtype,graphicx,booktabs,tabularx,enumitem,amsmath,array,xcolor}
+\usepackage[font=footnotesize,labelfont=bf,skip=4pt]{caption}
+\usepackage{placeins}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{tplorange}{HTML}{E2690C}
+\definecolor{tplband}{HTML}{FCE8D8}
+\definecolor{tplrow}{HTML}{F1F2F4}
+\definecolor{ink2}{HTML}{52514E}
+
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{3em}
+\setlength{\parskip}{3pt}
+\setlist{nosep,leftmargin=1.2em}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\newcommand{\tplsec}[3]{\par\vspace{7pt}\noindent\colorbox{tplband}{\parbox{\dimexpr\linewidth-2\fboxsep}{%
+  \vspace{2pt}{\color{tplorange}\large\bfseries #1}\hspace{0.5em}{\large\bfseries #2}%
+  \ifx&#3&\else\\[-1pt]{\small\itshape\color{ink2}#3}\fi\vspace{2pt}}}\par\vspace{3pt}}
+\newcommand{\tplq}[2]{\par\vspace{3pt}\noindent\colorbox{tplrow}{\parbox{\dimexpr\linewidth-2\fboxsep}{%
+  {\color{tplorange}\bfseries #1}\hspace{0.45em}\textbf{#2}}}\par\vspace{1pt}}
+
+\begin{document}
+
+%------------------------------------------------------------------------------------------- title block
+{\Large\bfseries AM/ME/CE 295 $\cdot$ Lab Report 3} \hfill {\small\color{ink2}November 15, 2026}\\[3pt]
+{\large\bfseries Shear-Aware Agentic Grasping: a sensorless baseline on the real UR10e, the mechanics it misses, and a
+MuJoCo~4 twin}\\[4pt]
+\textbf{Team:} Dohyun (\href{https://github.com/DHLeexpress}{@DHLeexpress}) and Jihoon (\href{https://github.com/jhahn2}{@jhahn2})
+\quad \textbf{GitHub:} \href{https://github.com/DHLeexpress/ME295}{github.com/DHLeexpress/ME295}
+\quad \textbf{Videos:} \code{docs/media/}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{fig/fig_diagram.png}
+\caption{The stack that ran on the robot on Nov 15, with measured latencies. \textbf{Perceive}: one side look finds
+the book's spine and the gap beside it; at the pre-grasp, two close looks measure the spine \emph{relative to the
+two orange fingers} in the same depth image. \textbf{Mechanics}: a free-body model of the lifted book picks the pinch
+and the grip force (Sec.~C3); its input slot for a contact sensor is still empty (black box). \textbf{Control}:
+straight-line servoing through a safety barrier with a wrist-F/T contact stop; the grip is set once (open loop).
+Right: the real UR10e (wrist view, cropped to the work area) and the MuJoCo~4.0.1 twin, which checks every move and
+rehearses new trials. The robot-state panel is the real held-load trace of the run shown.}
+\label{fig:diagram}
+\end{figure}
+\vspace{-8pt}
+
+%------------------------------------------------------------------------------------------- A
+\tplsec{A}{Project description \& goal}{}
+\tplq{1}{Problem statement \& goal}
+A parallel-jaw gripper knows how far it has closed and roughly how hard it squeezes, but not how close each contact is
+to slipping or twisting. Our project asks whether shear sensing on thin blade fingers (Jihoon's PDMS skin on a Robotiq
+2F-140) makes book handling more reliable and gentler, at three levels: a grip controller (A), the book task (B) and
+an LLM agent with tactile tools (C). LR2 built and verified the simulated system. \textbf{This period put the stack on
+the real UR10e without any contact sensing}, to measure the baseline on the hardest case the task contains: lifting a
+heavy, wedge-shaped book (a ring binder, thick at the spine) from the side, as from a shelf. The goals of this report:
+(i)~what the sensorless baseline achieves on hardware and why it fails; (ii)~a mechanics model that explains the
+failure in one picture; (iii)~how a MuJoCo~4 twin is used around the robot, and what it predicts when the contact
+state is measured.
+
+\tplq{2}{Related work (update)}
+Tactile grip control raises force on slip or keeps a friction margin \cite{romano2011,dong2019maintaining}; rotational
+slip, our failure mode, can be detected by measuring the object's rotation with a tactile sensor and handled by
+regrasping \cite{kolamuri2021rotation}. The friction a contact patch can supply against a combined force and twist is bounded by
+its limit surface, commonly approximated by an ellipsoid \cite{goyal1991,howe1996}; we use that approximation for a
+line contact. Pang, Suh \emph{et al.} show that contact-rich planning becomes tractable when the non-smooth contact
+outcome is smoothed by averaging over perturbations \cite{pang2023tro,suh2025thesis}; we borrow only that idea
+(Sec.~C3). The twin is MuJoCo \cite{todorov2012mujoco}, version 4.0.1.
+
+%------------------------------------------------------------------------------------------- B
+\tplsec{B}{Why an agent}{}
+\tplq{1}{Why does this problem need an agent, and not a fixed script, an optimizer, or a single prompt?}
+LR2 argued that the cases a script cannot solve are choices between contact strategies (regrasp nearer the centre of
+mass, drag instead of lift, re-seat), taken \emph{during} an attempt. The hardware runs sharpen what such an agent
+needs. Every failure below happened \emph{after} a correct grasp: the book left the table level and was lost
+2.4--4.7\,s later. The robot's own signals report the load, not the margin: for the two top pinches the wrist load
+stayed flat until the instant the book fell (as for a fragile cup in our Nov 9 test); in the other lifts it sagged
+once the book had started to slide or turn (Fig.~\ref{fig:hw}e). Either way the signal arrives after slip has begun. A script cannot react to what it does not
+measure, and neither can an agent: its strategy choice is only as good as the contact state its tools report. The
+mechanics layer of Fig.~\ref{fig:diagram} makes that state explicit (a margin against slip and twist, Sec.~C3); exposing
+it as a tool is what lets the agent's choices happen in time.
+
+%------------------------------------------------------------------------------------------- C
+\tplsec{C}{Agent design}{What the system is made of, and why each part is there.}
+\tplq{1}{Agent design: agents, tools, data and information flow}
+Figure~\ref{fig:diagram} is the design as it runs on the robot. The LLM agent of LR2 sits above it and is unchanged
+this period; it was not in the loop for these runs. Data flow: the wrist camera (30\,Hz) feeds perception; the robot
+state (500\,Hz) gives the pose at each frame time and the wrist load; perception hands the book's pose to mechanics,
+which hands a pinch and a grip force to control; control drives the real robot (\code{speedL} at 50\,Hz, gripper
+registers) and asks the twin to check each planned move.
+
+\begin{minipage}{\linewidth}
+\tplq{2}{Why is each part needed, and what stops working without it?}
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}L{3.0cm}L{5.6cm}X@{}}\toprule
+part & what it does & if removed (what we saw)\\\midrule
+side look + close looks & far look: spine and gap; two close looks centre the spine between the two orange blades in
+one depth image & the far look alone was $\sim$1\,cm off: the two low (141\,mm) grasps tried that way closed on nothing (gripper at 230--235, no object); with the close looks every grasp closed on the book\\
+mechanics (free-body model) & predicts whether a pinch holds, and why; picks pinch and force & no explanation of the
+failures; with it: no pinch on the spine can hold this book at 125\,N (Sec.~C3)\\
+barrier + F/T contact stop & every twist filtered (table, workspace, per-point speed); approach stops on a contact force jump & unsafe motion near the books and the table\\
+MuJoCo~4 twin & IK and collision checks for every move; full-trial rehearsal & a rehearsal found the blades sweeping through both binders on a direct joint move, before the robot ran it\\
+sensor module (TBD) & the empty input of mechanics: the contact's actual shear and twist & today: mechanics must assume the friction and a rigid line contact, and the controller is blind until the book moves\\\bottomrule
+\end{tabularx}}
+\end{minipage}
+
+\tplq{3}{Current working modules and demonstration}
+\textbf{(i) Hardware, Nov 9--15.} The wrist ZED Mini's hand-eye calibration was re-checked against 15 new board poses
+(6.1$\pm$0.9\,mm, 0.32$^\circ$), and the stack picked a bottle, an apple and a plastic cylinder zero-shot from above
+(Nov 9, \code{LOG.md}). On Nov 15 the 2F-140 carried our printed blade v1 fingers (the MuJoCo blade, printed in
+orange) \textbf{without the skin}. Task: pick up a green ring binder that stands spine-first beside a navy one,
+approaching from the side only (as from a shelf), lifting 20\,cm at 3--5\,cm/s, grip 125\,N per finger (the gripper's
+maximum; 50\,N for the cereal box). Table~\ref{tab:hw} and Fig.~\ref{fig:hw}: \textbf{none of the seven lifts held}. Each grasp closed on the
+object and lifted it level (peak loads 0.4--1.5\,kg); then the book slid or turned in the grip and fell, or ended
+hanging by its spine with its far end on the table, 11--19\,cm up. Moving the pinch from the top to the middle of the
+spine and deeper kept the book in the grip to a greater height (18\,cm instead of 14\,cm), but did not change the
+outcome. The first pinch (top of the spine) came from the reward map; the later ones were chosen by hand after the
+first failures. A librarian-style pull along the table, with the
+table carrying the weight, worked (the book came out 11.7\,cm and went back), but a lift is the task here.
+
+\begin{table}[h]\centering\footnotesize
+\caption{The seven side lifts on the real UR10e (no skin). Peak and fall from the wrist F/T's held load averaged over
+0.2\,s (unsmoothed peaks are 0.1--0.2\,kg higher); ``fell at'' is the lift height from which the held load stayed
+below half its peak. Source: \code{reports/LR3/hardware\_runs.json}.}
+\label{tab:hw}\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}L{1.7cm}L{4.6cm}cccX@{}}\toprule
+object & pinch on the spine (front face) & grip & peak load & fell at & outcome\\\midrule
+green binder & top (257\,mm), at the spine face & 125\,N & 1.37\,kg & 13.5\,cm & dropped\\
+green binder & top, centred by the close looks & 125\,N & 1.51\,kg & 14.4\,cm & dropped\\
+green binder & middle (144\,mm), at the spine face & 125\,N & 1.04\,kg & 18.2\,cm & dropped\\
+green binder & middle, 25\,mm past the spine face & 125\,N & 1.23\,kg & 18.5\,cm & rotated, far end on the table\\
+navy binder & 200\,mm, 35\,mm deep & 125\,N & 0.71\,kg & 10.8\,cm & dropped\\
+navy binder & 165\,mm, 35\,mm deep & 125\,N & 0.70\,kg & 11.1\,cm & rotated, far end on the table\\
+cereal box & 150\,mm, at the front face & 50\,N & 0.42\,kg & 11.9\,cm & dropped\\\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{fig/fig_hardware.pdf}
+\caption{A real lift (green binder, middle of the spine, 25\,mm deep, 125\,N; wrist view cropped to the work area):
+(a) the blades close beside the spine, (b) the binder leaves the table level, (c) still level while rising, (d) turned
+in the grip. (e) Held load of all seven lifts (0.2\,s average): the two top pinches read flat until the book falls; the
+others sag once the book has started to slide or turn; every book is lost 2.4--4.7\,s after lift-off.}
+\label{fig:hw}
+\end{figure}
+
+\textbf{(ii) Mechanics: why every side pinch failed (Fig.~\ref{fig:mech}).} A closed ring binder is a wedge: 71\,mm at
+the spine (top-down look), about 45\,mm at the fore-edge (assumed; half-angle 2.7$^\circ$). A rigid flat pad on a tapered face touches only the
+thickest part beneath it: a line at the spine edge (b). Lifted from there, the book's weight acts at its centre of
+mass, 12.7\,cm away along the cover (a), so the pads must supply a twist $mg\ell=1.58$\,N\,m about the jaw axis
+($m=1.27$\,kg, the mean held load over 0.5--3\,s of the first lift; the green lifts peaked at 1.0--1.5\,kg). Friction on a line of length $L$ under normal force $F$ can supply at most $\mu FL/4$ per pad; together
+with the vertical load, the margin is the elliptic limit surface \cite{goyal1991,howe1996}
+\[
+\rho=\sqrt{\left(\frac{f}{\mu F}\right)^2+\left(\frac{mg\ell/2}{\mu F L/4}\right)^2},\qquad f=\sqrt{(mg/2)^2+(F\sin\alpha)^2},
+\]
+and the book holds only if $\rho\le1$. For the printed pad ($\mu\approx0.35$, assumed; $L=51$\,mm) at the gripper's
+maximum of 125\,N, $\rho=1.43$ at \emph{every} height on the spine: the lever is horizontal, so pinching higher or lower
+does not shorten it; height only decides whether the book swings to hang or topples after it starts to turn. Holding
+would need 180\,N. The same line with a friction coefficient of 1.0 (the value our skin model assumes) holds from 62\,N
+(c). The \textbf{reward map} scores each candidate grasp by this model, with one idea taken from Pang, Suh
+\emph{et al.} \cite{pang2023tro}: the raw outcome is a step function of the grasp (stick, swing and
+topple are separate contact modes), so we average it over what we do not know (mass 1.0--2.5\,kg, $\mu$ 0.25--0.45,
+centre of mass 15/20\,mm and grasp position 6\,mm standard deviation, force $\times$0.85--1.05) and pick the maximum of the
+smoothed map (\code{experiments/book\_baseline/reward\_map.py}). On the robot the map chose the first pinch and the pull
+height; its online book model took the fore-edge from the top-down fit (33\,mm), which gives $\rho=1.36$ at
+1.27\,kg (1.87 at the 1.75\,kg it assumed before the mass was measured), so the conclusion $\rho>1$ is the same. We use
+neither their quasi-dynamic contact model nor
+their planner. What the hardware taught the model: it ranked the top of the spine best, while the robot did better at
+mid-height and deeper, where the covers are squeezed onto the pages and the blades' mounting blocks join the contact.
+The model needs the contact area, which is exactly what a rigid pad cannot tell us.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{fig/fig_mechanics.pdf}
+\caption{(a) Side lift: the pads hold the spine edge, the weight pulls 12.7\,cm away. (b) Top view: a rigid flat pad
+meets the tapered cover only at the thick edge. (c) Friction torque the two pads can supply (line contact, elliptic
+limit surface, 1.27\,kg) against the torque the book needs: the printed pad stays below it up to the gripper's
+125\,N; with $\mu=1$ the same line clears it from 62\,N. The marked twin point is the grip the skin controller
+ended at (iii).}
+\label{fig:mech}
+\end{figure}
+
+\textbf{(iii) The MuJoCo~4 twin.} We pulled the MuJoCo~4 re-check of the skin models (commit \code{bab4868},
+\code{docs/report\_flex/MUJOCO4.md}): MuJoCo~4.0 fixes the flex bugs reported in LR2 (doubled Lam\'e $\lambda$, island
+solver), still ignores flex contacts in the wrist F/T and still halves the torsional grip on the flex, and leaves the
+5$\times$7 cell skin unchanged (1.11$\to$1.14\,N\,m at 24\,N per pad); the twin therefore keeps the cells. After upgrading
+our environment to MuJoCo~4.0.1, the repository's tests pass (36 core, 14 vision, 8 baseline). The twin is the same
+UR10e, 2F-140 and blade v1 as the real cell, plus the skin cells planned for it, behind the same python-urx calls,
+and it is used three ways: \emph{online}, IK (0.12\,ms), table and self-collision checks (85\,ms) and book-collision
+checks (4\,ms) for every planned move;
+\emph{before} the robot, a full rehearsal of a new trial (one lift: 5.8\,s for 16.6\,s simulated); and as a
+\emph{preview} of the next configuration. For the preview we re-created today's lift (green binder, 1.27\,kg, middle of
+the spine, 20\,cm) in three versions (Fig.~\ref{fig:twin}, \code{experiments/book\_baseline/sim\_v2.py}): v1, rigid pads
+modelled on the same 5$\times$7 contact grid as the skin but rigid and at $\mu=0.35$, 125\,N; v2, the 0.5\,mm skin
+($\mu=1$, placeholder) at a fixed gentle 10\,N; and v2 with the skin read at 20\,Hz in the loop (LR2's margin rule: raise
+the force register while the patch margin $q<0.5$, pause the arm while $q<0.2$). Results: v2 at a fixed 10\,N swung
+70$^\circ$; v2 in the loop saw $q$ fall to 0.06 at lift-off, raised the grip to 75\,N within 2.0\,s, kept $q\ge0.5$ and
+held the book: 6$^\circ$ of rotation and 85\,N at the end of the 3\,s hold, both still creeping up slowly, well below the
+maximum force. \textbf{The twin is optimistic about
+rigid contact}: its v1 held (7$^\circ$), and the assembly's default rigid blade model held at 1.5--1.8$^\circ$, where all
+seven real lifts failed. MuJoCo's soft friction lets the book creep instead of breaking away, and the real binder's
+hinged covers, the printed pad's empty skin pocket (only its rim touches) and the unmeasured friction are not in the
+model. The twin's v2 numbers inherit this caveat (Sec.~E2).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\linewidth]{fig/fig_twin.pdf}
+\caption{Today's side lift in the MuJoCo~4 twin (video: \code{docs/media/twin\_side\_lift\_v1\_v2.mp4}). (a)--(c)
+end of the hold; (d) rotation of the book in the grip; (e) grip per finger (v1: commanded; v2: the skin's normal-force
+reading); (f) the skin's margin $q$ against twist and slip. With feedback the grip rises when $q$ collapses at lift-off;
+without it the same skin lets the book swing.}
+\label{fig:twin}
+\end{figure}
+
+%------------------------------------------------------------------------------------------- D
+\tplsec{D}{Evaluation}{How we will know the system is right, and what it must beat.}
+\tplq{1}{What check that does not rely on the LLM tells us the output is right, and what counts as success?}
+\begin{itemize}
+\item \textbf{Hardware:} the wrist F/T's held load (a drop is a fall below half of its peak), the gripper's object flag
+(did the jaw close on something), and the wrist video (rotation in the grip). Every trial is logged (F/T at 125\,Hz,
+events, video) under \code{results/book\_baseline/}.
+\item \textbf{Twin:} simulator ground truth: the book's rotation in the grip, its height, the squeeze, the skin margin.
+\item \textbf{Success} for one lift: the book is 20\,cm up after a 3\,s hold with less than 10$^\circ$ of rotation in the
+grip. Over the protocol (the same seven lifts): hold rate first, then rotation and mean squeeze.
+\end{itemize}
+
+\tplq{2}{What simpler baseline, with the same tools and no agent, must the system beat?}
+Today's run is that baseline: the same perception, the same control and safety, the grip fixed at the gripper's
+maximum, mechanics from an assumed friction and a rigid contact. It held 0 of 7 lifts. Any next configuration must be
+compared on the same objects, pinches and lift, with the same F/T-based scoring, and must hold more of them with less
+rotation, ideally with less squeeze than 125\,N. The simulated baselines of LR2 (B0--B5) remain; this period added a
+vision-only VLA baseline in the simulated shelf task (fine-tuned $\pi_{0.5}$: 100/72/73/43\,\% on the nominal,
+randomized, narrow-gap and heavy suites; \code{baseline/RESULTS.md}).
+
+%------------------------------------------------------------------------------------------- E
+\tplsec{E}{Plan and risks}{What we will build by when, and what could go wrong.}
+\tplq{1}{What LR2 promised for LR3, what happened, and what will work by Lab Report 4 (Nov 29)}
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}L{6.4cm}X@{}}\toprule
+promised in LR2 for LR3 & status on Nov 15\\\midrule
+agent tools wired to the MuJoCo skills; monitor with the secure-grasp predicate and T/R/H switching & not yet\\
+scenario sweeps (mass, friction, gap width) that map where the scripted pipeline fails & on hardware instead: seven side lifts; in the twin, one scenario under three grip rules\\
+slip detector or online $\hat\mu$ in the low level & not yet (a drop detector on the wrist F/T exists; it fires after the fall)\\
+skin calibration (shear $\to$ force against the wrist F/T) & not yet: the printed blades carry no skin yet\\
+Robotiq force re-command latency & not yet; related: a position step reaches finger motion in 95\,ms (median of 13, Nov 9 cup test)\\
+one-sided grip control on the UR10e vs fixed force & the fixed-force half ran on hardware (Table~\ref{tab:hw})\\\bottomrule
+\end{tabularx}}
+
+\textbf{By LR4 (Nov 29):} (1) the same seven-lift protocol on the UR10e with the v2 configuration rehearsed in the twin
+(Sec.~C3\,iii), scored as in D against Table~\ref{tab:hw}; (2) the twin's contact calibrated against today's seven
+failures before its v2 margins are trusted; (3) a contact-area term in the mechanics model; (4) carried over from LR2:
+the agent's tools wired to the twin's skills.
+
+\tplq{2}{Biggest risk, and the question we most want to discuss}
+\textbf{Risk: the twin is optimistic about contact.} It held the rigid-pad version of a lift that failed on the real
+robot (as all seven real lifts did), so its prediction for the next configuration may also be too kind. Mitigation: before using the twin's v2
+margins, reproduce today's failures in it (contact representation, friction, the binder's compliance), and keep
+thresholds as parameters re-fit on hardware. \textbf{Question for the TAs:} are seven lifts on two binders and a box an
+acceptable baseline sample, or should we standardise a test book (fixed mass and centre of mass) and repeat each pinch
+several times for the comparison?
+
+%------------------------------------------------------------------------------------------- AI disclosure
+\par\vspace{6pt}\noindent\colorbox{tplrow}{\parbox{\dimexpr\linewidth-2\fboxsep}{\footnotesize
+\textbf{\color{tplorange}AI usage disclosure.} We used Anthropic's Claude (Claude Code with Claude Opus 5.5) extensively in
+this period: to write and debug the vision, planning, safety and control code, to drive the robot experiments (the
+arm moved only on the team's explicit go-ahead, under the speed limits we set), to build the MuJoCo~4 twin experiments,
+the figures, the diagram and the videos, for literature checks (every cited source was checked; unverifiable ones
+were dropped), and to draft this report and its Korean version. Every number comes from a script or run in the
+repository. The team is responsible for the content and reviews all AI-generated code and text before submission.}}
+
+%------------------------------------------------------------------------------------------- references
+{\footnotesize
+\begin{thebibliography}{99}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+\bibitem{romano2011} J.~M.~Romano, K.~Hsiao, G.~Niemeyer, S.~Chitta, K.~J.~Kuchenbecker, ``Human-inspired robotic grasp control with tactile sensing,'' \emph{IEEE Trans. Robotics}, 27(6):1067--1079, 2011.
+\bibitem{dong2019maintaining} S.~Dong, D.~Ma, E.~Donlon, A.~Rodriguez, ``Maintaining grasps within slipping bounds by monitoring incipient slip,'' \emph{ICRA}, pp.~3818--3824, 2019.
+\bibitem{kolamuri2021rotation} R.~Kolamuri, Z.~Si, Y.~Zhang, A.~Agarwal, W.~Yuan, ``Improving grasp stability with rotation measurement from tactile sensing,'' \emph{IROS}, pp.~6809--6816, 2021.
+\bibitem{goyal1991} S.~Goyal, A.~Ruina, J.~Papadopoulos, ``Planar sliding with dry friction. Part 1: Limit surface and moment function,'' \emph{Wear}, 143(2):307--330, 1991.
+\bibitem{howe1996} R.~D.~Howe, M.~R.~Cutkosky, ``Practical force-motion models for sliding manipulation,'' \emph{Int. J. Robotics Research}, 15(6):557--572, 1996.
+\bibitem{pang2023tro} T.~Pang, H.~J.~T.~Suh, L.~Yang, R.~Tedrake, ``Global planning for contact-rich manipulation via local smoothing of quasi-dynamic contact models,'' \emph{IEEE Trans. Robotics}, 39(6):4691--4711, 2023.
+\bibitem{suh2025thesis} H.~J.~T.~Suh, \emph{Leveraging Structure for Efficient and Dexterous Contact-Rich Manipulation}, Ph.D. thesis, MIT EECS, 2025.
+\bibitem{todorov2012mujoco} E.~Todorov, T.~Erez, Y.~Tassa, ``MuJoCo: A physics engine for model-based control,'' \emph{IROS}, pp.~5026--5033, 2012.
+\end{thebibliography}}
+
+\end{document}
