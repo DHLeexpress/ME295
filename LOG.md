@@ -2,6 +2,55 @@
 
 Newest first. One entry per working session: **what we did → result → next**. Bottlenecks are tagged **[block]**.
 
+## 2026-11-15 (Sun) · Dohyun
+- **Gripper.** The blade v1 fingers (`model/gripper_dohyun_v1.stl`, printed orange) are mounted, **without the PDMS
+  skin**. They match the MuJoCo blade v1, as checked by rendering the simulated wrist view at the real joints. The
+  Robotiq URCap needed reconnecting after the finger swap.
+- **Sensorless baseline for wedge-shaped books** (`experiments/book_baseline/`). Two ring binders stand spine-first;
+  task: pick up the green one, side approach only.
+  - Perceive: one side look, then two close looks that centre the book between the orange fingers in the flange frame.
+  - Mechanics: a free-body reward map (line-contact friction limit on the wedge, smoothed over the unknowns, after
+    Pang, Suh, Yang & Tedrake 2023).
+  - Control: a straight-line servo through the safety barrier, with an F/T contact stop.
+  - Up to 15 cm/s; rehearsed in MuJoCo first.
+- **Result: no lift succeeded.** Top, mid and deep pinches on the green binder, two on the navy one and one on a
+  cereal box all pivoted out or dropped once lifted; the best (green, mid-spine, 25 mm deep) held 1.2 kg (smoothed wrist-F/T peak) to 18.5 cm,
+  then rotated ~90°. A librarian pull along the table did work (not counted). **Cause: rigid pads (no PDMS).** On a
+  wedge they touch a line at the spine, 12 cm from the centre of mass; the friction torque is too small.
+- **Found:**
+  - The camera has to measure the book relative to the fingers. The far look was ~1 cm off and the first grasps
+    missed or nudged the book.
+  - The model ranked a high pinch best; the robot did better at mid-height and deeper. The model needs a
+    contact-area term.
+  - The rehearsal caught the blades sweeping through the books on a direct joint move. Hence the book-collision
+    check and a raised waypoint.
+  - One protective stop: objects left under the gripper's path.
+- **MuJoCo 4.** Pulled the 4.0 re-check (`bab4868`) and upgraded the venv to MuJoCo 4.0.1 (`pip uninstall -y mujoco &&
+  pip install mujoco`). The repository's tests pass (36 core, 14 vision, 8 baseline), and the side-lift rehearsal runs.
+  In the stack the twin gives IK (0.12 ms), table and self-collision checks (85 ms) and book-collision checks (4 ms)
+  for every move, plus full rehearsals (5.8 s per lift, 2.9× real time; `latency.py twin`).
+- **Twin preview of v2** (`experiments/book_baseline/sim_v2.py`). Today's side lift: green binder, 1.27 kg, mid-spine,
+  20 cm.
+  - v1 (rigid pads on the skin's 5×7 contact grid, μ 0.35, 125 N): held, 7°.
+  - v2 with the skin at a fixed 10 N: swung 70°.
+  - v2 with the skin in the loop (margin rule): q fell to 0.06 at lift-off, the grip rose to 75 N within 2 s, and the
+    book held at 6°, ending at 85 N (both still creeping slowly when the hold ended).
+  - **[gap]** The twin is optimistic about rigid contact. Its v1 held, and the default rigid blade model held at
+    1.5–1.8°, where all 7 real lifts failed. Calibrate it against today's failures before trusting its v2 margins.
+- **Control diagram** in the style of the reference figure: `control/baseline_diagram.png` and an animated
+  `docs/media/baseline_diagram.mp4` (GIF on the README).
+  - It shows perceive → mechanics → control, with a black "sensor module, TBD" box on mechanics, the measured
+    latencies, the real wrist view, and the MuJoCo 4 twin (rehearsal, then the v2 preview aligned at lift-off).
+  - The camera images are cropped to the work area; only whiteboard text and faces are blurred.
+- **Lab Report 3** (`reports/LR3/`, English and Korean PDFs).
+  - Covers mechanics (the wedge, the line contact, the torque margin and the reward map's smoothing after Pang, Suh
+    et al.), control and the twin's role.
+  - Compares LR2's plan against status.
+- **Next:**
+  - Repeat the seven-lift protocol with the v2 configuration rehearsed in the twin.
+  - Calibrate the twin's contact on today's failures.
+  - Add the contact-area term to the model.
+
 ## 2026-11-10 (Tue) · Dohyun
 - **MuJoCo 4.0.0 (released Nov 6) vs 3.17 for the flex skin.** Re-ran the flex study's tests and the robot torsion
   test under both versions (`docs/report_flex/MUJOCO4.md`, scripts and outputs in `docs/report_flex/study/mujoco4/`).

@@ -17,7 +17,32 @@ AM/ME/CE 295 research project (Caltech, Fall 2026) · Dohyun ([@DHLeexpress](htt
   <a href="docs/media/flex_contact_closeup.mp4">skin close-up, 8 objects (MP4, 42 s)</a>
 </p>
 
-> **Status: week 2 (Lab Report 2, v0); first real-robot picks with the wrist camera on 2026-11-09 (below).** Latest report: [Lab Report 2, week 2 v0 (PDF, 6 pages)](reports/LR2_week2_v0/LR2_week2_v0.pdf): agent design, the simulator and the verified skin model, evaluation plan · [Lab Report 1](reports/LR1_week02.md) · running log: [LOG.md](LOG.md) · [draft proposal](docs/proposal_draft.md) · [related work](docs/related_work.md)
+> **Status: Lab Report 3 (2026-11-15): the sensorless baseline on the real UR10e and its MuJoCo 4 twin (below).** Latest report: [Lab Report 3 (PDF, 5 pages)](reports/LR3/LR3.pdf) · [한국어판](reports/LR3/LR3_ko.pdf) · [Lab Report 2 (PDF)](reports/LR2_week2_v0/LR2_week2_v0.pdf) · [Lab Report 1](reports/LR1_week02.md) · running log: [LOG.md](LOG.md) · [draft proposal](docs/proposal_draft.md) · [related work](docs/related_work.md)
+
+## Lab Report 3 (2026-11-15): a sensorless baseline on the real UR10e, and its MuJoCo 4 twin
+<p align="center">
+  <img src="docs/media/baseline_diagram.gif" width="96%" alt="Animated control diagram: wrist camera and robot state feed three blocks, perceive, mechanics (with an empty black sensor-module box) and control; on the right the real UR10e's wrist view lifts a green ring binder from the side and loses it, while below the MuJoCo 4 twin runs the same lift with the skin in the loop and keeps it.">
+</p>
+<p align="center">
+  The stack that ran on the robot (perceive &rarr; mechanics &rarr; control), with measured latencies. Right: the real
+  UR10e lifting a 1.3 kg ring binder from the side (it turns in the grip and is lost), and below it the same lift in
+  the MuJoCo 4 twin with the skin in the loop (held). Full video: <a href="docs/media/baseline_diagram.mp4">MP4, 48 s</a>.
+</p>
+
+- **Real robot, no skin** (printed blade v1 fingers): seven side lifts of two ring binders and a cereal box, at the
+  gripper's maximum 125 N (50 N for the box). Every grasp closed on the object and lifted it level; every book then
+  slid or turned in the grip and was lost 11–19 cm up. The wrist load reports the loss, not the margin: flat until the
+  fall for the top pinches, sagging only once the book had started to slide or turn for the others.
+- **Mechanics:** a closed binder is a wedge, so a rigid flat pad touches only the spine edge, 12.7 cm from the centre
+  of mass. The twist the book needs (1.58 N·m) exceeds what friction can supply at 125 N (margin ρ = 1.43 at any pinch
+  height). The grasp is chosen on a free-body reward map smoothed over the unknowns, after Pang, Suh et al.
+- **MuJoCo 4 twin** (4.0.1; the repository's tests pass): IK and collision checks for every move, rehearsals before
+  the robot, and a preview of v2. With the 0.5 mm skin read in the loop, the grip rises from 10 N to 85 N at lift-off
+  and the book holds (6° in the grip at the end of the hold, still creeping slowly); the same skin without feedback lets
+  it swing 70°. The twin is optimistic about
+  rigid contact (its v1 held), so it is calibrated against today's failures next.
+  Video: <a href="docs/media/twin_side_lift_v1_v2.mp4">v1 vs v2 in the twin (MP4, 26 s)</a>.
+- Code and runs: [experiments/book_baseline/](experiments/book_baseline/README.md) · diagram: [control/make_diagram.py](control/make_diagram.py).
 
 ## First real-robot test: zero-shot top-down picks with the wrist camera (2026-11-09)
 <p align="center">
@@ -136,7 +161,7 @@ python scripts_sim/ablation.py                                      # skin vs fi
 - **Offline by default.** `MockLLM` runs the same loop without a key, so tests and CI never need one.
 
 ## Hardware (current)
-UR10e · Robotiq 2F-140 (10–125 N grip force) · thin tactile skin on one finger, second side pending · sensing PC ↔ robot PC over Ethernet/ROS.
+UR10e · Robotiq 2F-140 (10–125 N grip force) with the printed blade v1 fingers (skin not mounted on them as of Nov 15) · wrist ZED Mini · sensing PC ↔ robot PC over Ethernet/ROS.
 
 ## Data and confidentiality
 Raw sensor frames, recordings, agent run logs and internal lab material are **not** tracked (`data/`, `recordings/`, `results/agent_runs/`, `internal/` are git-ignored). Sensor-design details stay out of this public repo until they are cleared for publication.

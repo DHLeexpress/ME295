@@ -74,3 +74,12 @@ baseline/reel/*/voice/*.wav
 vision/zed_calibration_live/captures/**/*.png
 # real-robot sessions: videos and frames stay local (large)
 results/vision/real_session/
+# R2 grip sessions: the wrist view shows the room; logs and videos stay local
+results/r2_grip/
+
+# book baseline (2026-11-15): real looks / videos show the room; Inter font is downloaded (OFL), not committed
+results/book_baseline/
+results/vision/books/
+control/fonts/
+control/figure.png
+control/*.mp4
